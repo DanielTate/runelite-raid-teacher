@@ -1,0 +1,70 @@
+name: Something looks wrong
+description: An attack, boss, room or caption doesn't match the real fight
+title: "[Wrong attack] "
+labels: ["wrong attack"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make Raid Teacher match the real fights.
+
+        **Quickest way:** in game, play the attack, then click **Report it** in the Raid Teacher sidebar. This form opens with the raid, boss, attack and details already filled in, so you only need to say what's wrong.
+
+        **The most useful report has:**
+        1. **What you saw**, and **what the real attack looks like**.
+        2. **A short video or screenshot** of the preview, and if you can, of the real attack (a clip from your own raid or a link to a YouTube video with the time, e.g. `youtu.be/abc?t=95`). Drag files into the boxes below to upload them.
+        3. **The details** from the plugin (filled in for you, or use **copy details** in the sidebar and paste them below).
+  - type: input
+    id: raid
+    attributes:
+      label: Raid
+      placeholder: e.g. Theatre of Blood
+    validations:
+      required: true
+  - type: input
+    id: boss
+    attributes:
+      label: Boss
+      placeholder: e.g. Maiden
+    validations:
+      required: true
+  - type: input
+    id: attack
+    attributes:
+      label: Attack button
+      placeholder: e.g. Blood throw
+  - type: dropdown
+    id: problem
+    attributes:
+      label: What's wrong?
+      multiple: true
+      options:
+        - The boss does the wrong move
+        - The boss stands still or looks broken
+        - The wrong thing flies at me (projectile)
+        - The wrong effect when it lands
+        - Timing is off (too early or late)
+        - The caption is wrong (prayer, what it does, tip)
+        - The room is wrong (size, boss spot, marked tiles)
+        - An attack is missing
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: seen
+    attributes:
+      label: What you saw, and what the real attack looks like
+      placeholder: "e.g. The preview shows her blood throw, but this button should be her Blackstorm: she raises her arms and..."
+    validations:
+      required: true
+  - type: textarea
+    id: media
+    attributes:
+      label: Video or screenshots
+      description: Drag files here, or paste links. A clip of the real attack helps most.
+  - type: textarea
+    id: details
+    attributes:
+      label: Details from the plugin
+      description: Filled in by Report it, or paste from "copy details" in the sidebar.
+      render: text
