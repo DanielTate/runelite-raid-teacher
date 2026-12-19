@@ -94,7 +94,8 @@ Launcher first). No git repo yet.
 15. Release prep: version 1.0, README (with the reporting guide and data credits),
     CHANGELOG, icon and sidebar icon (`tools/make_icon.py`), .gitignore, TFA added to the
     never-inside-a-raid check (TFA NPCs in an instance). *Done 2026-12-19;* code review
-    running, then GitHub repo and hub PR (ask Dan first).
+    reviewed and fixed. Released 2026-12-19: github.com/DanielTate/runelite-raid-teacher
+    (commit 7e4c166), plugin-hub PR runelite/plugin-hub#22686.
 12. Simulation step (c), grey the world: a dark wash over the game view except the room's
     floor and the boss, and other players and NPCs hidden ("Grey out the world" switch). A
     plugin can't recolour the 3D scene, so it's dimmed rather than truly grey. *First version

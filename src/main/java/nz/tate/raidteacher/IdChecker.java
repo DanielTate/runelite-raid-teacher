@@ -30,41 +30,31 @@ import java.awt.Dimension;
 import java.awt.GridLayout;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.util.List;
-import java.util.Map;
-import java.util.NavigableMap;
-import java.util.TreeMap;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
-import net.runelite.api.gameval.AnimationID;
-import net.runelite.api.gameval.SpotanimID;
 import net.runelite.client.ui.ColorScheme;
 import nz.tate.raidteacher.Catalogue.Attack;
 import nz.tate.raidteacher.Catalogue.Boss;
 
 /**
- * Developer mode only, never in a release: checks an attack's IDs in game. Click an attack,
- * step its idle, animation, projectile and impact through the game's named IDs (optionally
- * only names containing the filter), play it, and copy the right ones as catalogue code.
+ * Developer mode only: checks an attack's IDs in game. Click an attack, step its idle,
+ * animation, projectile and impact up or down (or type one), play it, and copy the right ones
+ * as catalogue code. Plugins may not use reflection, so the game's names for the IDs aren't
+ * shown; look them up in RuneLite's gameval classes.
  */
 class IdChecker extends JPanel
 {
-	private static final NavigableMap<Integer, String> ANIMATIONS = names(AnimationID.class);
-	private static final NavigableMap<Integer, String> SPOTANIMS = names(SpotanimID.class);
-
 	private final RaidTeacherPlugin plugin;
 	private final JLabel title = PanelStyle.small("Click an attack above to load it");
-	private final JTextField filter = new JTextField();
-	private final Row idle = new Row("Idle", ANIMATIONS);
-	private final Row animation = new Row("Animation", ANIMATIONS);
-	private final Row projectile = new Row("Projectile", SPOTANIMS);
-	private final Row impact = new Row("Impact", SPOTANIMS);
+	private final Row idle = new Row("Idle");
+	private final Row animation = new Row("Animation");
+	private final Row projectile = new Row("Projectile");
+	private final Row impact = new Row("Impact");
 	private Boss boss;
 	private Attack attack;
 
@@ -75,13 +65,6 @@ class IdChecker extends JPanel
 		setOpaque(false);
 		JPanel column = PanelStyle.column(8);
 		column.add(title);
-		filter.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		filter.setForeground(Color.WHITE);
-		filter.setCaretColor(Color.WHITE);
-		filter.setBorder(new EmptyBorder(3, 4, 3, 4));
-		filter.setToolTipText("Only step through names containing this, e.g. VERZIK");
-		column.add(PanelStyle.small("Filter names (e.g. VERZIK)"));
-		column.add(PanelStyle.fixedHeight(filter));
 		for (Row row : new Row[]{idle, animation, projectile, impact})
 		{
 			column.add(row);
@@ -138,68 +121,35 @@ class IdChecker extends JPanel
 		{
 			return;
 		}
-		StringBuilder code = new StringBuilder("// " + boss.name + ": " + attack.name
-			+ ", idle " + code("AnimationID", ANIMATIONS, idle.value) + "\n");
+		StringBuilder code = new StringBuilder("// " + boss.name + ": " + attack.name + ", idle " + idle.value + "\n");
 		if (animation.value != -1)
 		{
-			code.append(".anim(").append(code("AnimationID", ANIMATIONS, animation.value)).append(")");
+			code.append(".anim(").append(animation.value).append(")");
 		}
 		if (projectile.value != -1)
 		{
-			code.append(".proj(").append(code("SpotanimID", SPOTANIMS, projectile.value)).append(")");
+			code.append(".proj(").append(projectile.value).append(")");
 		}
 		if (impact.value != -1)
 		{
-			code.append(".impact(").append(code("SpotanimID", SPOTANIMS, impact.value)).append(")");
+			code.append(".impact(").append(impact.value).append(")");
 		}
 		Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(code.toString()), null);
 	}
 
-	private static String code(String type, Map<Integer, String> names, int id)
+	/** One ID: previous and next buttons, and the number, which can be typed (-1 for none). */
+	private static final class Row extends JPanel
 	{
-		String name = names.get(id);
-		return id == -1 ? "-1" : name != null ? type + "." + name : String.valueOf(id);
-	}
-
-	/** Every public int constant of a gameval class, by value. */
-	private static NavigableMap<Integer, String> names(Class<?> type)
-	{
-		NavigableMap<Integer, String> names = new TreeMap<>();
-		for (Field field : type.getFields())
-		{
-			if (Modifier.isStatic(field.getModifiers()) && field.getType() == int.class)
-			{
-				try
-				{
-					names.putIfAbsent(field.getInt(null), field.getName());
-				}
-				catch (IllegalAccessException ignored)
-				{
-					// Public fields only; nothing to skip.
-				}
-			}
-		}
-		return names;
-	}
-
-	/** One ID: a name, previous and next buttons, and the number, which can be typed. */
-	private final class Row extends JPanel
-	{
-		private final NavigableMap<Integer, String> names;
 		private final JTextField number = new JTextField();
-		private final JLabel name = PanelStyle.small("-");
 		private int value = -1;
 
-		Row(String label, NavigableMap<Integer, String> names)
+		Row(String label)
 		{
-			super(new BorderLayout(0, 2));
-			this.names = names;
+			super(new BorderLayout(4, 0));
 			setOpaque(false);
-			JPanel top = new JPanel(new BorderLayout(4, 0));
-			top.setOpaque(false);
 			JLabel heading = PanelStyle.text(label);
 			heading.setPreferredSize(new Dimension(70, 20));
-			top.add(heading, BorderLayout.WEST);
+			add(heading, BorderLayout.WEST);
 			JPanel stepper = new JPanel(new BorderLayout(2, 0));
 			stepper.setOpaque(false);
 			number.setHorizontalAlignment(SwingConstants.CENTER);
@@ -208,28 +158,23 @@ class IdChecker extends JPanel
 			number.setCaretColor(Color.WHITE);
 			number.setBorder(new EmptyBorder(2, 2, 2, 2));
 			number.addActionListener(e -> typed());
-			stepper.add(arrow("<", "Previous name", this::previous), BorderLayout.WEST);
+			stepper.add(arrow("<", "One down", () -> set(Math.max(-1, value - 1))), BorderLayout.WEST);
 			stepper.add(number, BorderLayout.CENTER);
-			stepper.add(arrow(">", "Next name", this::next), BorderLayout.EAST);
-			top.add(stepper, BorderLayout.CENTER);
-			add(top, BorderLayout.NORTH);
-			add(name, BorderLayout.CENTER);
+			stepper.add(arrow(">", "One up", () -> set(value + 1)), BorderLayout.EAST);
+			add(stepper, BorderLayout.CENTER);
 		}
 
 		void set(int id)
 		{
 			value = id;
 			number.setText(String.valueOf(id));
-			String n = id == -1 ? "none" : names.getOrDefault(id, "no name");
-			name.setText(n);
-			name.setToolTipText(n);
 		}
 
 		private void typed()
 		{
 			try
 			{
-				set(Integer.parseInt(number.getText().trim()));
+				set(Math.max(-1, Integer.parseInt(number.getText().trim())));
 			}
 			catch (NumberFormatException e)
 			{
@@ -237,29 +182,7 @@ class IdChecker extends JPanel
 			}
 		}
 
-		private void next()
-		{
-			step(id -> names.higherKey(id), Integer.MIN_VALUE);
-		}
-
-		private void previous()
-		{
-			step(id -> names.lowerKey(id), Integer.MAX_VALUE);
-		}
-
-		/** Moves to the next named ID that matches the filter; past the end goes to none (-1). */
-		private void step(java.util.function.IntFunction<Integer> move, int wrap)
-		{
-			String match = filter.getText().trim().toUpperCase();
-			Integer id = value == -1 ? move.apply(wrap) : move.apply(value);
-			while (id != null && !match.isEmpty() && !names.get(id).contains(match))
-			{
-				id = move.apply(id);
-			}
-			set(id == null ? -1 : id);
-		}
-
-		private JComponent arrow(String text, String tooltip, Runnable action)
+		private static JComponent arrow(String text, String tooltip, Runnable action)
 		{
 			JComponent button = PanelStyle.button(text, tooltip, action);
 			button.setPreferredSize(new Dimension(28, button.getPreferredSize().height));

@@ -108,7 +108,7 @@ class RaidTeacherPanel extends PluginPanel
 		return tabs;
 	}
 
-	private void showRaid(Raid r)
+	void showRaid(Raid r)
 	{
 		raid = r;
 		bosses.removeAll();
